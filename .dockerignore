@@ -1,0 +1,16 @@
+# Only the code goes into the images. Settings (.env) and interviews (data/) never do.
+*
+!agent
+!web
+
+**/node_modules
+**/.next
+**/*.tsbuildinfo
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.DS_Store
+**/.env*
+agent/models/**/*.part
+agent/tests
+web/tests

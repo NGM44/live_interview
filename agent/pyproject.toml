@@ -1,0 +1,18 @@
+[project]
+name = "interview-observer"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "aiohttp>=3.14.5",
+    "anthropic>=2.25.0",
+    "livekit-agents>=1.9.7",
+    "mediapipe>=1.5.0",
+    "numpy>=2.5.5",
+    "python-dotenv>=1.2.4",
+    "sherpa-onnx>=2.0.4",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

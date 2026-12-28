@@ -1,0 +1,57 @@
+# Runs everything an interview needs: docker compose up --build
+name: live-interview
+
+services:
+  web:
+    build:
+      context: .
+      target: web
+    env_file: .env
+    environment:
+      OBSERVER_SECRET: ${OBSERVER_SECRET:?Put a long random text after OBSERVER_SECRET= in .env}
+    # Only this computer can open these. There is no login yet, so keep it that way.
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+      # The browser connects to LiveKit directly. These three can't be changed here alone.
+      - "127.0.0.1:7880:7880"
+      - "127.0.0.1:7881:7881"
+      - "127.0.0.1:7882:7882/udp"
+    volumes:
+      - interviews:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Shares the web app's network, so LIVEKIT_URL=ws://localhost:7880 is right for the browser and for every container.
+  # With a LiveKit Cloud project in .env, this one has nothing to do.
+  livekit:
+    image: livekit/livekit-server:v1.13.9
+    network_mode: service:web
+    command: ["--dev", "--bind", "0.0.0.0", "--node-ip", "127.0.0.1", "--config-body", "logging: { level: warn }"]
+    depends_on:
+      - web
+
+  observer:
+    build:
+      context: .
+      target: observer
+    network_mode: service:web
+    env_file: .env
+    environment:
+      OBSERVER_SECRET: ${OBSERVER_SECRET:?Put a long random text after OBSERVER_SECRET= in .env}
+      # Inside the shared network, whatever port the browser uses.
+      WEB_URL: http://localhost:3000
+    depends_on:
+      web:
+        condition: service_healthy
+      livekit:
+        condition: service_started
+    # A call can carry on without the observer for a moment, so bring it back if it ever fails.
+    restart: on-failure
+    # Time to write down the last words of a call.
+    stop_grace_period: 25s
+
+volumes:
+  interviews:
